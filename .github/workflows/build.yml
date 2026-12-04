@@ -18,7 +18,7 @@ jobs:
   build:
     name: Build APK (Release) & Web
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source repository
@@ -39,8 +39,8 @@ jobs:
           cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
 
       - name: Get dependencies & Build
-        working-directory: boilielab_mobile
         run: |
+          cd boilielab_mobile
           flutter pub get
           flutter build apk --release --no-tree-shake-icons
           flutter build web --release --no-tree-shake-icons
