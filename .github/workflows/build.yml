@@ -40,7 +40,11 @@ jobs:
 
       - name: Get dependencies & Build
         run: |
+          pwd
+          ls -la
           cd boilielab_mobile
+          pwd
+          ls -la
           flutter pub get
           flutter build apk --release --no-tree-shake-icons
           flutter build web --release --no-tree-shake-icons
