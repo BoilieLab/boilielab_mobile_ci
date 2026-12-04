@@ -1,0 +1,76 @@
+name: Build BoilieLab Mobile (APK & Web)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch/tag/commit to build (default: master)'
+        required: false
+        default: 'master'
+      version:
+        description: 'Version name for release (optional)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build APK (Release) & Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          repository: BoilieLab/boilielab_mobile
+          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.event.inputs.ref || 'master' }}
+          fetch-depth: 0
+          path: boilielab_mobile
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24'
+          channel: stable
+          cache: true
+          cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
+
+      - name: Get dependencies
+        working-directory: boilielab_mobile
+        run: flutter pub get
+
+      - name: Build APK (Release)
+        working-directory: boilielab_mobile
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Build Web (Release)
+        working-directory: boilielab_mobile
+        run: flutter build web --release --no-tree-shake-icons
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-web
+          path: boilielab_mobile/build/web
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: github.event.inputs.version != ''
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ github.event.inputs.version }}
+          name: BoilieLab Mobile v${{ github.event.inputs.version }}
+          files: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
