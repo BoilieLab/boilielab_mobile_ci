@@ -32,23 +32,19 @@ jobs:
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
+        working-directory: boilielab_mobile
         with:
           flutter-version: '3.24'
           channel: stable
           cache: true
           cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
 
-      - name: Get dependencies
+      - name: Get dependencies & Build
         working-directory: boilielab_mobile
-        run: flutter pub get
-
-      - name: Build APK (Release)
-        working-directory: boilielab_mobile
-        run: flutter build apk --release --no-tree-shake-icons
-
-      - name: Build Web (Release)
-        working-directory: boilielab_mobile
-        run: flutter build web --release --no-tree-shake-icons
+        run: |
+          flutter pub get
+          flutter build apk --release --no-tree-shake-icons
+          flutter build web --release --no-tree-shake-icons
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
