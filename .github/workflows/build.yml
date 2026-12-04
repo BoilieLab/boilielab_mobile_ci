@@ -32,7 +32,6 @@ jobs:
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
-        working-directory: boilielab_mobile
         with:
           flutter-version: '3.24'
           channel: stable
