@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v3
+name: Build BoilieLab Mobile (APK & Web) v4
 
 on:
   workflow_dispatch:
@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           echo "=== Cloning BoilieLab/boilielab_mobile (full) ==="
           git clone --branch "${{ github.event.inputs.ref || 'master' }}" \
-            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/BoilieLab/boilielab_mobile.git" \
+            "https://x-access-token:${{ secrets.PAT_TOKEN }}@github.com/BoilieLab/boilielab_mobile.git" \
             boilielab_mobile 2>&1
           echo "=== Clone exit code: $? ==="
           ls -la boilielab_mobile/
