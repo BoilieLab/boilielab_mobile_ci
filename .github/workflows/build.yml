@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           echo "=== Cloning BoilieLab/boilielab_mobile (full) ==="
           git clone --branch "${{ github.event.inputs.ref || 'master' }}" \
-            "https://x-access-token:${{ secrets.PAT_TOKEN }}@github.com/BoilieLab/boilielab_mobile.git" \
+            "https://github.com/BoilieLab/boilielab_mobile.git" \
             boilielab_mobile 2>&1
           echo "=== Clone exit code: $? ==="
           ls -la boilielab_mobile/
@@ -35,7 +35,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24'
+          flutter-version: '3.19'
           channel: stable
           cache: true
           cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
