@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.6
+name: Build BoilieLab Mobile (APK & Web) v9.7
 
 on:
   workflow_dispatch:
@@ -45,12 +45,20 @@ jobs:
         run: |
           cd boilielab_mobile
           flutter pub get
-          # FIX: flutter pub get peut supprimer flutterEmbedding=2 → on le remet
-          if ! grep -q 'flutterEmbedding' android/app/src/main/AndroidManifest.xml; then
-            sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' android/app/src/main/AndroidManifest.xml
-            echo "✓ flutterEmbedding=2 RESTORED"
+          # FIX: flutter pub get supprime flutterEmbedding=2 → on le force APRÈS
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          echo "=== Vérification flutterEmbedding AVANT fix ==="
+          grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
+          if ! grep -q 'flutterEmbedding' "$MANIFEST"; then
+            echo "=== flutterEmbedding MANQUANT → insertion ==="
+            # Insère APRES la ligne <application ...>
+            sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' "$MANIFEST"
+            echo "✓ flutterEmbedding=2 INSERTED"
+          else
+            echo "✓ flutterEmbedding=2 DÉJÀ PRÉSENT"
           fi
-          grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "✓ flutterEmbedding=2 CONFIRMED" || echo "✗ flutterEmbedding=2 STILL MISSING"
+          echo "=== Vérification flutterEmbedding APRÈS fix ==="
+          grep -n "flutterEmbedding" "$MANIFEST" && echo "✓ flutterEmbedding=2 CONFIRMED" || echo "✗ flutterEmbedding=2 STILL MISSING"
           flutter build apk --release --no-tree-shake-icons
           flutter build web --release --no-tree-shake-icons
 
