@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.2
+name: Build BoilieLab Mobile (APK & Web) v9.3
 
 on:
   workflow_dispatch:
@@ -31,7 +31,6 @@ jobs:
           echo "=== Clone exit code: $? ==="
           ls -la
           test -f pubspec.yaml && echo "✓ pubspec.yaml found" || (echo "✗ pubspec.yaml MISSING" && exit 1)
-          # Debug: verify flutterEmbedding=2
           grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "✓ flutterEmbedding=2 FOUND" || echo "✗ flutterEmbedding=2 MISSING"
 
       - name: Setup Flutter
