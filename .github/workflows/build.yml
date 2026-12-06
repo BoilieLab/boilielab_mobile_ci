@@ -21,14 +21,11 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Checkout source repository
-        uses: actions/checkout@v4
-        with:
-          repository: BoilieLab/boilielab_mobile
-          token: ${{ secrets.GITHUB_TOKEN }}
-          ref: ${{ github.event.inputs.ref || 'master' }}
-          fetch-depth: 0
-          path: boilielab_mobile
+      - name: Clone source repository (full)
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/BoilieLab/boilielab_mobile.git" \
+            boilielab_mobile
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -40,11 +37,7 @@ jobs:
 
       - name: Get dependencies & Build
         run: |
-          pwd
-          ls -la
           cd boilielab_mobile
-          pwd
-          ls -la
           flutter pub get
           flutter build apk --release --no-tree-shake-icons
           flutter build web --release --no-tree-shake-icons
