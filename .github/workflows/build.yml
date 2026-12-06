@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v7
+name: Build BoilieLab Mobile (APK & Web) v8
 
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22'
+          flutter-version: '3.16'
           channel: stable
           cache: true
           cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
