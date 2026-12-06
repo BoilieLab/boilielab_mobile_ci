@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.3
+name: Build BoilieLab Mobile (APK & Web) v9.4
 
 on:
   workflow_dispatch:
