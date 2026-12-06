@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.1
+name: Build BoilieLab Mobile (APK & Web) v9.2
 
 on:
   workflow_dispatch:
@@ -25,12 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           echo "=== Cloning BoilieLab/boilielab_mobile (full) ==="
-          git clone --branch "${{ github.event.inputs.ref || 'master' }}" \
-            "https://github.com/BoilieLab/boilielab_mobile.git" \
-            boilielab_mobile 2>&1
+          git clone "https://github.com/BoilieLab/boilielab_mobile.git" boilielab_mobile 2>&1
+          cd boilielab_mobile
+          git checkout "${{ github.event.inputs.ref || 'master' }}"
           echo "=== Clone exit code: $? ==="
-          ls -la boilielab_mobile/
-          test -f boilielab_mobile/pubspec.yaml && echo "✓ pubspec.yaml found" || (echo "✗ pubspec.yaml MISSING" && exit 1)
+          ls -la
+          test -f pubspec.yaml && echo "✓ pubspec.yaml found" || (echo "✗ pubspec.yaml MISSING" && exit 1)
+          # Debug: verify flutterEmbedding=2
+          grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "✓ flutterEmbedding=2 FOUND" || echo "✗ flutterEmbedding=2 MISSING"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
