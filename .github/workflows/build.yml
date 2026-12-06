@@ -23,9 +23,16 @@ jobs:
     steps:
       - name: Clone source repository (full)
         run: |
+          set -euo pipefail
+          echo "=== Cloning BoilieLab/boilielab_mobile ==="
           git clone --depth 1 --branch "${{ github.event.inputs.ref || 'master' }}" \
             "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/BoilieLab/boilielab_mobile.git" \
-            boilielab_mobile
+            boilielab_mobile 2>&1
+          echo "=== Clone exit code: $? ==="
+          ls -la boilielab_mobile/
+          echo "=== Contents of boilielab_mobile ==="
+          ls -la boilielab_mobile/
+          test -f boilielab_mobile/pubspec.yaml && echo "✓ pubspec.yaml found" || echo "✗ pubspec.yaml MISSING"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
