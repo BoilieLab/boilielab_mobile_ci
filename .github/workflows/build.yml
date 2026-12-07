@@ -45,19 +45,19 @@ jobs:
           cd boilielab_mobile
           flutter clean
           flutter pub get
-          # FIX: flutter pub get supprime flutterEmbedding=2 → on le force APRÈS
+          # FIX: flutter pub get supprime flutterEmbedding=2 -> on le force APRES
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          echo "=== Vérification flutterEmbedding AVANT fix ==="
+          echo "=== Verification flutterEmbedding AVANT fix ==="
           grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
           if ! grep -q 'flutterEmbedding' "$MANIFEST"; then
-            echo "=== flutterEmbedding MANQUANT → insertion ==="
+            echo "=== flutterEmbedding MANQUANT -> insertion ==="
             sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' "$MANIFEST"
-            echo "✓ flutterEmbedding=2 INSERTED"
+            echo "OK flutterEmbedding=2 INSERTED"
           else
-            echo "✓ flutterEmbedding=2 DÉJÀ PRÉSENT"
+            echo "OK flutterEmbedding=2 DEJA PRESENT"
           fi
-          echo "=== Vérification flutterEmbedding APRÈS fix ==="
-          grep -n "flutterEmbedding" "$MANIFEST" && echo "✓ flutterEmbedding=2 CONFIRMED" || echo "✗ flutterEmbedding=2 STILL MISSING"
+          echo "=== Verification flutterEmbedding APRES fix ==="
+          grep -n "flutterEmbedding" "$MANIFEST" && echo "OK flutterEmbedding=2 CONFIRMED" || echo "ERREUR flutterEmbedding=2 STILL MISSING"
           flutter build apk --release --no-tree-shake-icons
           flutter build web --release --no-tree-shake-icons
 
