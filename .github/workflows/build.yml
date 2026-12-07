@@ -1,0 +1,87 @@
+name: Build BoilieLab Mobile (APK & Web) v9.9
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch/tag/commit to build (default: master)'
+        required: false
+        default: 'master'
+      version:
+        description: 'Version name for release (optional)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build APK (Release) & Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Clone source repository (full)
+        run: |
+          set -euo pipefail
+          echo "=== Cloning BoilieLab/boilielab_mobile (full) ==="
+          git clone "https://github.com/BoilieLab/boilielab_mobile.git" boilielab_mobile 2>&1
+          cd boilielab_mobile
+          git checkout "${{ github.event.inputs.ref || 'master' }}"
+          echo "=== Clone exit code: $? ==="
+          ls -la
+          test -f pubspec.yaml && echo "✓ pubspec.yaml found" || (echo "✗ pubspec.yaml MISSING" && exit 1)
+          grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "✓ flutterEmbedding=2 FOUND" || echo "✗ flutterEmbedding=2 MISSING"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19'
+          channel: stable
+          cache: false
+
+      - name: Get dependencies & Build
+        run: |
+          cd boilielab_mobile
+          flutter clean
+          flutter pub get
+          # FIX: flutter pub get supprime flutterEmbedding=2 → on le force APRÈS
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          echo "=== Vérification flutterEmbedding AVANT fix ==="
+          grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
+          if ! grep -q 'flutterEmbedding' "$MANIFEST"; then
+            echo "=== flutterEmbedding MANQUANT → insertion ==="
+            sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' "$MANIFEST"
+            echo "✓ flutterEmbedding=2 INSERTED"
+          else
+            echo "✓ flutterEmbedding=2 DÉJÀ PRÉSENT"
+          fi
+          echo "=== Vérification flutterEmbedding APRÈS fix ==="
+          grep -n "flutterEmbedding" "$MANIFEST" && echo "✓ flutterEmbedding=2 CONFIRMED" || echo "✗ flutterEmbedding=2 STILL MISSING"
+          flutter build apk --release --no-tree-shake-icons
+          flutter build web --release --no-tree-shake-icons
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-web
+          path: boilielab_mobile/build/web
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: github.event.inputs.version != ''
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ github.event.inputs.version }}
+          name: BoilieLab Mobile v${{ github.event.inputs.version }}
+          files: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
