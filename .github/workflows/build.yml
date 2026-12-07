@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9.12
+﻿name: Build BoilieLab Mobile (APK & Web) v9.13
 
 on:
   workflow_dispatch:
@@ -33,22 +33,21 @@ jobs:
           test -f pubspec.yaml && echo "pubspec.yaml found" || (echo "pubspec.yaml MISSING" && exit 1)
           grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "flutterEmbedding=2 FOUND" || echo "flutterEmbedding=2 MISSING"
 
-      - name: Install Flutter 3.19 manually (NO cache action)
+      - name: Install Flutter 3.19 manually
         run: |
           set -euo pipefail
           echo "=== Installing Flutter 3.19 ==="
           git clone --branch 3.19.0 --depth 1 https://github.com/flutter/flutter.git /opt/flutter
+          /opt/flutter/bin/flutter --version
+          /opt/flutter/bin/flutter config --no-analytics
+          /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
-          flutter --version
-          flutter config --no-analytics
-          flutter precache --android --web
 
       - name: Get dependencies & Build
         run: |
           cd boilielab_mobile
           flutter clean
           flutter pub get
-          # FIX: flutter pub get supprime flutterEmbedding=2 -> on le force APRES
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           echo "=== Verification flutterEmbedding AVANT fix ==="
           grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
