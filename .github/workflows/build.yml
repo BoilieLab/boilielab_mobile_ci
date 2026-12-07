@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.10
+﻿name: Build BoilieLab Mobile (APK & Web) v9.11
 
 on:
   workflow_dispatch:
@@ -30,8 +30,8 @@ jobs:
           git checkout "${{ github.event.inputs.ref || 'master' }}"
           echo "=== Clone exit code: $? ==="
           ls -la
-          test -f pubspec.yaml && echo "✓ pubspec.yaml found" || (echo "✗ pubspec.yaml MISSING" && exit 1)
-          grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "✓ flutterEmbedding=2 FOUND" || echo "✗ flutterEmbedding=2 MISSING"
+          test -f pubspec.yaml && echo "pubspec.yaml found" || (echo "pubspec.yaml MISSING" && exit 1)
+          grep -r "flutterEmbedding" android/app/src/main/AndroidManifest.xml && echo "flutterEmbedding=2 FOUND" || echo "flutterEmbedding=2 MISSING"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -45,7 +45,6 @@ jobs:
           cd boilielab_mobile
           flutter clean
           flutter pub get
-          # FIX: flutter pub get supprime flutterEmbedding=2 -> on le force APRES
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           echo "=== Verification flutterEmbedding AVANT fix ==="
           grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
