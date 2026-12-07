@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.8
+name: Build BoilieLab Mobile (APK & Web) v9.9
 
 on:
   workflow_dispatch:
@@ -38,12 +38,12 @@ jobs:
         with:
           flutter-version: '3.19'
           channel: stable
-          cache: true
-          cache-key: flutter-${{ hashFiles('boilielab_mobile/pubspec.lock') }}
+          cache: false
 
       - name: Get dependencies & Build
         run: |
           cd boilielab_mobile
+          flutter clean
           flutter pub get
           # FIX: flutter pub get supprime flutterEmbedding=2 → on le force APRÈS
           MANIFEST="android/app/src/main/AndroidManifest.xml"
