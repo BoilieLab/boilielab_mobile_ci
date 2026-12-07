@@ -1,4 +1,4 @@
-name: Build BoilieLab Mobile (APK & Web) v9.9
+name: Build BoilieLab Mobile (APK & Web) v9.8
 
 on:
   workflow_dispatch:
@@ -51,7 +51,6 @@ jobs:
           grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
           if ! grep -q 'flutterEmbedding' "$MANIFEST"; then
             echo "=== flutterEmbedding MANQUANT → insertion ==="
-            # Insère APRES la ligne <application ...>
             sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' "$MANIFEST"
             echo "✓ flutterEmbedding=2 INSERTED"
           else
