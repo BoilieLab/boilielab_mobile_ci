@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL6
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL7
 
 on:
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
           /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
 
-      - name: Get dependencies, Fix manifest, Build
+      - name: Get dependencies, Fix manifest & plugin paths, Build
         run: |
           set -euo pipefail
           cd boilielab_mobile
@@ -53,36 +53,62 @@ jobs:
           rm -rf .dart_tool build android/.gradle android/app/build
           rm -f .flutter-plugins .flutter-plugins-dependencies pubspec.lock
           
-          # pub get - ignore warning, we fix manifest after
+          # pub get - ignore warning, we fix after
           /opt/flutter/bin/flutter pub get || true
           
-          # PYTHON INLINE - Fix manifest AFTER pub get (regenerates manifest)
+          # PYTHON INLINE - Fix manifest + plugin paths
           python3 << "PYEOF"
           import sys
           import re
+          import json
           
+          # 1. Fix AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
-          
           with open(manifest_path, "r") as f:
               content = f.read()
-          
-          # Check if already present
-          if "flutterEmbedding" in content:
+          if "flutterEmbedding" not in content:
+              pattern = r"(<application[^>]*>)"
+              replacement = r"\1\n        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"
+              content = re.sub(pattern, replacement, content, count=1)
+              with open(manifest_path, "w") as f:
+                  f.write(content)
+              print("OK flutterEmbedding=2 INSERTED")
+          else:
               print("OK flutterEmbedding=2 DEJA PRESENT")
-              sys.exit(0)
           
-          print("=== flutterEmbedding MANQUANT -> insertion FORCEE ===")
+          # 2. Fix .flutter-plugins-dependencies (wrong project_dir)
+          plugins_deps = ".flutter-plugins-dependencies"
+          if os.path.exists(plugins_deps):
+              with open(plugins_deps, "r") as f:
+                  data = json.load(f)
+              for plugin in data.get("plugins", []):
+                  if "project_dir" in plugin:
+                      old = plugin["project_dir"]
+                      # Fix double boilielab_mobile_ci path
+                      new = old.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                      new = new.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                      if new != old:
+                          plugin["project_dir"] = new
+                          print(f"Fixed project_dir: {old} -> {new}")
+              with open(plugins_deps, "w") as f:
+                  json.dump(data, f, indent=2)
+              print("OK .flutter-plugins-dependencies FIXED")
           
-          # Insert after <application ...> line
-          pattern = r"(<application[^>]*>)"
-          replacement = r"\1\n        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"
-          
-          new_content = re.sub(pattern, replacement, content, count=1)
-          
-          with open(manifest_path, "w") as f:
-              f.write(new_content)
-          
-          print("OK flutterEmbedding=2 INSERTED")
+          # 3. Fix .flutter-plugins (legacy)
+          plugins = ".flutter-plugins"
+          if os.path.exists(plugins):
+              with open(plugins, "r") as f:
+                  lines = f.readlines()
+              new_lines = []
+              for line in lines:
+                  if "boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile" in line:
+                      line = line.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                  elif "boilielab_mobile_ci/boilielab_mobile" in line:
+                      line = line.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                  new_lines.append(line)
+              with open(plugins, "w") as f:
+                  f.writelines(new_lines)
+              print("OK .flutter-plugins FIXED")
           
           # Verify
           with open(manifest_path, "r") as f:
@@ -94,12 +120,12 @@ jobs:
               sys.exit(1)
           PYEOF
           
-          # Verify manifest path exists and has embedding
+          # Verify manifest
           echo "=== Manifest location ==="
           ls -la android/app/src/main/AndroidManifest.xml
           grep -n "flutterEmbedding" android/app/src/main/AndroidManifest.xml
           
-          # NOW build - manifest is fixed
+          # NOW build
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
