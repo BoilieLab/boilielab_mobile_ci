@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL2
 
 on:
   workflow_dispatch:
@@ -48,18 +48,22 @@ jobs:
           cd boilielab_mobile
           flutter clean
           flutter pub get
+          # FIX: flutter pub get régénère le manifest -> on force flutterEmbedding=2 APRÈS pub get
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           echo "=== Verification flutterEmbedding AVANT fix ==="
-          grep -n "flutterEmbedding" "$MANIFEST" || echo "ABSENT"
-          if ! grep -q 'flutterEmbedding' "$MANIFEST"; then
-            echo "=== flutterEmbedding MANQUANT -> insertion ==="
-            sed -i '/<application/a\        <meta-data\n            android:name="flutterEmbedding"\n            android:value="2" />' "$MANIFEST"
+          cat "$MANIFEST" | grep -n "flutterEmbedding" || echo "ABSENT"
+          # Force l insertion SIMPLE et ROBUSTE
+          if ! grep -q "flutterEmbedding" "$MANIFEST"; then
+            echo "=== flutterEmbedding MANQUANT -> insertion FORCEE ==="
+            # Methode robuste: awk pour inserer apres <application
+            awk '"'"'/<application/{print; print "        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"; next}1'"'"' "$MANIFEST" > "$MANIFEST.tmp" && mv "$MANIFEST.tmp" "$MANIFEST"
             echo "OK flutterEmbedding=2 INSERTED"
           else
             echo "OK flutterEmbedding=2 DEJA PRESENT"
           fi
           echo "=== Verification flutterEmbedding APRES fix ==="
-          grep -n "flutterEmbedding" "$MANIFEST" && echo "OK flutterEmbedding=2 CONFIRMED" || echo "ERREUR flutterEmbedding=2 STILL MISSING"
+          cat "$MANIFEST" | grep -n "flutterEmbedding" && echo "OK flutterEmbedding=2 CONFIRMED" || echo "ERREUR flutterEmbedding=2 STILL MISSING"
+          # Build avec chemin complet flutter
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
