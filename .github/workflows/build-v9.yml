@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL3
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL4
 
 on:
   workflow_dispatch:
@@ -43,9 +43,15 @@ jobs:
           /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
 
-      - name: Create fix_manifest.py (robust Python script)
+      - name: Get dependencies, Fix manifest, Build
         run: |
-          cat > fix_manifest.py << "PYEOF"
+          set -euo pipefail
+          cd boilielab_mobile
+          flutter clean
+          flutter pub get
+          
+          # PYTHON INLINE - Fix manifest AFTER pub get (regenerates manifest)
+          python3 << "PYEOF"
           import sys
           import re
           
@@ -62,7 +68,6 @@ jobs:
           print("=== flutterEmbedding MANQUANT -> insertion FORCEE ===")
           
           # Insert after <application ...> line
-          # Handle both single line and multi-line application tag
           pattern = r"(<application[^>]*>)"
           replacement = r"\1\n        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"
           
@@ -82,15 +87,7 @@ jobs:
               print("ERREUR flutterEmbedding=2 STILL MISSING")
               sys.exit(1)
           PYEOF
-          echo "fix_manifest.py created"
-
-      - name: Get dependencies & Build
-        run: |
-          cd boilielab_mobile
-          flutter clean
-          flutter pub get
-          # Run Python fix AFTER pub get (which regenerates manifest)
-          python3 ../fix_manifest.py
+          
           # Build with full path
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
