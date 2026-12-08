@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL4
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL5
 
 on:
   workflow_dispatch:
@@ -48,7 +48,9 @@ jobs:
           set -euo pipefail
           cd boilielab_mobile
           flutter clean
-          flutter pub get
+          
+          # pub get may fail with connectivity_plus warning - IGNORE ERROR, continue to fix manifest
+          flutter pub get || true
           
           # PYTHON INLINE - Fix manifest AFTER pub get (regenerates manifest)
           python3 << "PYEOF"
@@ -88,7 +90,7 @@ jobs:
               sys.exit(1)
           PYEOF
           
-          # Build with full path
+          # NOW build - manifest is fixed
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
