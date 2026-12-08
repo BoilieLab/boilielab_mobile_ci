@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL2
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL3
 
 on:
   workflow_dispatch:
@@ -43,27 +43,55 @@ jobs:
           /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
 
+      - name: Create fix_manifest.py (robust Python script)
+        run: |
+          cat > fix_manifest.py << "PYEOF"
+          import sys
+          import re
+          
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          
+          with open(manifest_path, "r") as f:
+              content = f.read()
+          
+          # Check if already present
+          if "flutterEmbedding" in content:
+              print("OK flutterEmbedding=2 DEJA PRESENT")
+              sys.exit(0)
+          
+          print("=== flutterEmbedding MANQUANT -> insertion FORCEE ===")
+          
+          # Insert after <application ...> line
+          # Handle both single line and multi-line application tag
+          pattern = r"(<application[^>]*>)"
+          replacement = r"\1\n        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"
+          
+          new_content = re.sub(pattern, replacement, content, count=1)
+          
+          with open(manifest_path, "w") as f:
+              f.write(new_content)
+          
+          print("OK flutterEmbedding=2 INSERTED")
+          
+          # Verify
+          with open(manifest_path, "r") as f:
+              verify = f.read()
+          if "flutterEmbedding" in verify:
+              print("OK flutterEmbedding=2 CONFIRMED")
+          else:
+              print("ERREUR flutterEmbedding=2 STILL MISSING")
+              sys.exit(1)
+          PYEOF
+          echo "fix_manifest.py created"
+
       - name: Get dependencies & Build
         run: |
           cd boilielab_mobile
           flutter clean
           flutter pub get
-          # FIX: flutter pub get régénère le manifest -> on force flutterEmbedding=2 APRÈS pub get
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          echo "=== Verification flutterEmbedding AVANT fix ==="
-          cat "$MANIFEST" | grep -n "flutterEmbedding" || echo "ABSENT"
-          # Force l insertion SIMPLE et ROBUSTE
-          if ! grep -q "flutterEmbedding" "$MANIFEST"; then
-            echo "=== flutterEmbedding MANQUANT -> insertion FORCEE ==="
-            # Methode robuste: awk pour inserer apres <application
-            awk '"'"'/<application/{print; print "        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />"; next}1'"'"' "$MANIFEST" > "$MANIFEST.tmp" && mv "$MANIFEST.tmp" "$MANIFEST"
-            echo "OK flutterEmbedding=2 INSERTED"
-          else
-            echo "OK flutterEmbedding=2 DEJA PRESENT"
-          fi
-          echo "=== Verification flutterEmbedding APRES fix ==="
-          cat "$MANIFEST" | grep -n "flutterEmbedding" && echo "OK flutterEmbedding=2 CONFIRMED" || echo "ERREUR flutterEmbedding=2 STILL MISSING"
-          # Build avec chemin complet flutter
+          # Run Python fix AFTER pub get (which regenerates manifest)
+          python3 ../fix_manifest.py
+          # Build with full path
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
