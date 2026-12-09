@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL7
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL8
 
 on:
   workflow_dispatch:
@@ -61,6 +61,7 @@ jobs:
           import sys
           import re
           import json
+          import os
           
           # 1. Fix AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
