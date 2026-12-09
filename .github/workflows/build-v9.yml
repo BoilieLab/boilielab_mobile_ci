@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL12
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL13
 
 on:
   workflow_dispatch:
@@ -124,6 +124,34 @@ jobs:
           echo "=== NUCLEAR: Recreate .dart_tool from scratch with fixed paths ==="
           rm -rf .dart_tool
           /opt/flutter/bin/flutter pub get || true
+          
+          # PATCH package_config.json (Flutter reads project_dir from HERE)
+          echo "=== PATCH package_config.json ==="
+          python3 << "PYEOF"
+          import json
+          import os
+          
+          pkg_config = ".dart_tool/package_config.json"
+          if os.path.exists(pkg_config):
+              with open(pkg_config, "r") as f:
+                  data = json.load(f)
+              
+              for pkg in data.get("packages", []):
+                  if "rootUri" in pkg:
+                      old = pkg["rootUri"]
+                      # Fix file:// URI paths
+                      new = old.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                      new = new.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
+                      if new != old:
+                          pkg["rootUri"] = new
+                          print(f"Fixed rootUri: {old} -> {new}")
+              
+              with open(pkg_config, "w") as f:
+                  json.dump(data, f, indent=2)
+              print("OK package_config.json PATCHED")
+          else:
+              print("package_config.json NOT FOUND")
+          PYEOF
           
           # Verify manifest
           echo "=== Manifest location ==="
