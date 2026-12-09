@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL20
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL21
 
 on:
   workflow_dispatch:
@@ -19,9 +19,6 @@ jobs:
     name: Build APK (Release) & Web
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: app
 
     steps:
       - name: Checkout source repository INTO app/
@@ -45,8 +42,9 @@ jobs:
       - name: Get dependencies & Build
         run: |
           set -euo pipefail
+          cd ${{ github.workspace }}/app
           
-          # Clean ANY cache (critical: runs in working-directory: app)
+          # Clean ANY cache (critical: runs in correct directory)
           /opt/flutter/bin/flutter clean
           
           # pub get - manifest has flutterEmbedding=2, running in correct directory
@@ -65,14 +63,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ github.workspace }}/app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-web
-          path: app/build/web
+          path: ${{ github.workspace }}/app/build/web
           retention-days: 30
 
       - name: Create GitHub Release
@@ -81,7 +79,7 @@ jobs:
         with:
           tag_name: v${{ github.event.inputs.version }}
           name: BoilieLab Mobile v${{ github.event.inputs.version }}
-          files: app/build/app/outputs/flutter-apk/app-release.apk
+          files: ${{ github.workspace }}/app/build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
