@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL16
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL17
 
 on:
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
       - name: Get dependencies, Fix manifest, Build
         run: |
           set -euo pipefail
-          cd app
+          cd ${{ github.workspace }}/app
           
           # Full clean
           /opt/flutter/bin/flutter clean
@@ -88,20 +88,19 @@ jobs:
           # NOW build
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
-        working-directory: ${{ github.workspace }}/app
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ github.workspace }}/app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-web
-          path: app/build/web
+          path: ${{ github.workspace }}/app/build/web
           retention-days: 30
 
       - name: Create GitHub Release
@@ -110,7 +109,7 @@ jobs:
         with:
           tag_name: v${{ github.event.inputs.version }}
           name: BoilieLab Mobile v${{ github.event.inputs.version }}
-          files: app/build/app/outputs/flutter-apk/app-release.apk
+          files: ${{ github.workspace }}/app/build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
