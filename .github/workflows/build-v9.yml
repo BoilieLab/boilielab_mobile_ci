@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL21
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL22
 
 on:
   workflow_dispatch:
@@ -44,10 +44,11 @@ jobs:
           set -euo pipefail
           cd ${{ github.workspace }}/app
           
-          # Clean ANY cache (critical: runs in correct directory)
+          # NUCLEAR CLEAN: global caches too
           /opt/flutter/bin/flutter clean
+          rm -rf ~/.pub-cache ~/.flutter
           
-          # pub get - manifest has flutterEmbedding=2, running in correct directory
+          # pub get - manifest has flutterEmbedding=2, running in correct directory, clean caches
           /opt/flutter/bin/flutter pub get
           
           # Verify manifest
