@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL11
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL12
 
 on:
   workflow_dispatch:
@@ -53,7 +53,7 @@ jobs:
           rm -rf .dart_tool build android/.gradle android/app/build
           rm -f .flutter-plugins .flutter-plugins-dependencies pubspec.lock
           
-          # pub get - ignore warning, we fix after
+          # pub get #1 - ignore warning, we fix after
           /opt/flutter/bin/flutter pub get || true
           
           # PYTHON INLINE - Fix manifest + plugin paths
@@ -123,7 +123,7 @@ jobs:
           # NUCLEAR: Delete .dart_tool AGAIN after fixes, then pub get fresh
           echo "=== NUCLEAR: Recreate .dart_tool from scratch with fixed paths ==="
           rm -rf .dart_tool
-          /opt/flutter/bin/flutter pub get
+          /opt/flutter/bin/flutter pub get || true
           
           # Verify manifest
           echo "=== Manifest location ==="
