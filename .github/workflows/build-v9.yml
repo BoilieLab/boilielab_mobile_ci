@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL22
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL23
 
 on:
   workflow_dispatch:
@@ -39,24 +39,16 @@ jobs:
           /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
 
-      - name: Get dependencies & Build
+      - name: Build APK & Web
         run: |
           set -euo pipefail
           cd ${{ github.workspace }}/app
           
-          # NUCLEAR CLEAN: global caches too
+          # NUCLEAR CLEAN
           /opt/flutter/bin/flutter clean
           rm -rf ~/.pub-cache ~/.flutter
           
-          # pub get - manifest has flutterEmbedding=2, running in correct directory, clean caches
-          /opt/flutter/bin/flutter pub get
-          
-          # Verify manifest
-          echo "=== Manifest location ==="
-          ls -la android/app/src/main/AndroidManifest.xml
-          grep -n "flutterEmbedding" android/app/src/main/AndroidManifest.xml
-          
-          # Build
+          # BUILD DIRECTLY - flutter build runs pub get internally at the right time in the right directory
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
