@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL13
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL14
 
 on:
   workflow_dispatch:
@@ -19,14 +19,18 @@ jobs:
     name: Build APK (Release) & Web
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}
 
     steps:
-      - name: Clone source repository (full)
+      - name: Clone source repository INTO workspace root
         run: |
           set -euo pipefail
-          echo "=== Cloning BoilieLab/boilielab_mobile (full) ==="
-          git clone "https://github.com/BoilieLab/boilielab_mobile.git" boilielab_mobile 2>&1
-          cd boilielab_mobile
+          echo "=== Cloning BoilieLab/boilielab_mobile INTO workspace root ==="
+          # Clone directly into a folder named "app" at workspace root
+          git clone "https://github.com/BoilieLab/boilielab_mobile.git" app 2>&1
+          cd app
           git checkout "${{ github.event.inputs.ref || 'master' }}"
           echo "=== Clone exit code: $? ==="
           ls -la
@@ -43,27 +47,24 @@ jobs:
           /opt/flutter/bin/flutter precache --android --web
           echo "/opt/flutter/bin" >> $GITHUB_PATH
 
-      - name: Get dependencies, Fix manifest & plugin paths, Build
+      - name: Get dependencies, Fix manifest, Build
         run: |
           set -euo pipefail
-          cd boilielab_mobile
+          cd app
           
-          # NUCLEAR CLEAN - remove ALL flutter/dart cache
+          # Full clean
           /opt/flutter/bin/flutter clean
           rm -rf .dart_tool build android/.gradle android/app/build
           rm -f .flutter-plugins .flutter-plugins-dependencies pubspec.lock
           
-          # pub get #1 - ignore warning, we fix after
+          # pub get - ignore warning
           /opt/flutter/bin/flutter pub get || true
           
-          # PYTHON INLINE - Fix manifest + plugin paths
+          # PYTHON INLINE - Fix manifest ONLY (no path issues now)
           python3 << "PYEOF"
           import sys
           import re
-          import json
-          import os
           
-          # 1. Fix AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r") as f:
               content = f.read()
@@ -77,39 +78,6 @@ jobs:
           else:
               print("OK flutterEmbedding=2 DEJA PRESENT")
           
-          # 2. Fix .flutter-plugins-dependencies (wrong project_dir)
-          plugins_deps = ".flutter-plugins-dependencies"
-          if os.path.exists(plugins_deps):
-              with open(plugins_deps, "r") as f:
-                  data = json.load(f)
-              for plugin in data.get("plugins", []):
-                  if "project_dir" in plugin:
-                      old = plugin["project_dir"]
-                      new = old.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                      new = new.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                      if new != old:
-                          plugin["project_dir"] = new
-                          print(f"Fixed project_dir: {old} -> {new}")
-              with open(plugins_deps, "w") as f:
-                  json.dump(data, f, indent=2)
-              print("OK .flutter-plugins-dependencies FIXED")
-          
-          # 3. Fix .flutter-plugins (legacy)
-          plugins = ".flutter-plugins"
-          if os.path.exists(plugins):
-              with open(plugins, "r") as f:
-                  lines = f.readlines()
-              new_lines = []
-              for line in lines:
-                  if "boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile" in line:
-                      line = line.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                  elif "boilielab_mobile_ci/boilielab_mobile" in line:
-                      line = line.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                  new_lines.append(line)
-              with open(plugins, "w") as f:
-                  f.writelines(new_lines)
-              print("OK .flutter-plugins FIXED")
-          
           # Verify
           with open(manifest_path, "r") as f:
               verify = f.read()
@@ -120,45 +88,12 @@ jobs:
               sys.exit(1)
           PYEOF
           
-          # NUCLEAR: Delete .dart_tool AGAIN after fixes, then pub get fresh
-          echo "=== NUCLEAR: Recreate .dart_tool from scratch with fixed paths ==="
-          rm -rf .dart_tool
-          /opt/flutter/bin/flutter pub get || true
-          
-          # PATCH package_config.json (Flutter reads project_dir from HERE)
-          echo "=== PATCH package_config.json ==="
-          python3 << "PYEOF"
-          import json
-          import os
-          
-          pkg_config = ".dart_tool/package_config.json"
-          if os.path.exists(pkg_config):
-              with open(pkg_config, "r") as f:
-                  data = json.load(f)
-              
-              for pkg in data.get("packages", []):
-                  if "rootUri" in pkg:
-                      old = pkg["rootUri"]
-                      # Fix file:// URI paths
-                      new = old.replace("boilielab_mobile_ci/boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                      new = new.replace("boilielab_mobile_ci/boilielab_mobile", "boilielab_mobile")
-                      if new != old:
-                          pkg["rootUri"] = new
-                          print(f"Fixed rootUri: {old} -> {new}")
-              
-              with open(pkg_config, "w") as f:
-                  json.dump(data, f, indent=2)
-              print("OK package_config.json PATCHED")
-          else:
-              print("package_config.json NOT FOUND")
-          PYEOF
-          
           # Verify manifest
           echo "=== Manifest location ==="
           ls -la android/app/src/main/AndroidManifest.xml
           grep -n "flutterEmbedding" android/app/src/main/AndroidManifest.xml
           
-          # NOW build
+          # NOW build - paths are correct because we cloned at workspace root
           /opt/flutter/bin/flutter build apk --release --no-tree-shake-icons
           /opt/flutter/bin/flutter build web --release --no-tree-shake-icons
 
@@ -166,14 +101,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-web
-          path: boilielab_mobile/build/web
+          path: app/build/web
           retention-days: 30
 
       - name: Create GitHub Release
@@ -182,7 +117,7 @@ jobs:
         with:
           tag_name: v${{ github.event.inputs.version }}
           name: BoilieLab Mobile v${{ github.event.inputs.version }}
-          files: boilielab_mobile/build/app/outputs/flutter-apk/app-release.apk
+          files: app/build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
