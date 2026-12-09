@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL18
+﻿name: Build BoilieLab Mobile (APK & Web) v9-FINAL19
 
 on:
   workflow_dispatch:
@@ -32,19 +32,24 @@ jobs:
           path: app
           ref: ${{ github.event.inputs.ref || 'master' }}
 
-      - name: Setup Flutter 3.19
+      - name: Setup Flutter 3.19 (NO auto pub get)
         uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.19.0"
           channel: "stable"
           cache: true
           cache-key: "flutter-:os:-:flutter-version:-:arch:-v2"
+          # CRITICAL: Disable auto pub get
+          pub-get: false
 
       - name: Get dependencies & Build
         run: |
           set -euo pipefail
           
-          # pub get - manifest already has flutterEmbedding=2
+          # Clean any cache from action setup
+          flutter clean
+          
+          # pub get - manifest already has flutterEmbedding=2, running in correct working-directory
           flutter pub get
           
           # Verify manifest
