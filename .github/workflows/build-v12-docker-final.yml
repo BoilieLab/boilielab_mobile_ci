@@ -35,7 +35,7 @@ jobs:
           cat android/app/src/main/AndroidManifest.xml | grep flutterEmbedding
           ls -la android/app/src/main/kotlin/com/example/boilielab_mobile/
 
-      - name: Build with Docker
+      - name: Build with Docker (patch manifest after pub get)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -46,6 +46,12 @@ jobs:
               flutter config --no-analytics
               flutter clean
               flutter pub get
+              
+              # PATCH: Force flutterEmbedding=2 in AndroidManifest.xml AFTER pub get
+              sed -i '/<application/a \        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />' android/app/src/main/AndroidManifest.xml
+              echo '=== Manifest patched ==='
+              grep -A2 flutterEmbedding android/app/src/main/AndroidManifest.xml
+              
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
