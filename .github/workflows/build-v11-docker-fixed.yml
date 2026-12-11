@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile (APK & Web) v10-DOCKER
+﻿name: Build BoilieLab Mobile v11-DOCKER-FIXED
 
 on:
   workflow_dispatch:
