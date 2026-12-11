@@ -6,7 +6,7 @@ on:
       branch:
         description: "Branche à builder"
         required: true
-        default: "master"
+        default: "main"
       version:
         description: "Version pour le tag GitHub Release"
         required: true
