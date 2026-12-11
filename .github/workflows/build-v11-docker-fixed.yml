@@ -18,22 +18,24 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout repository
+      - name: Checkout SOURCE repository (BoilieLab/boilielab_mobile)
         uses: actions/checkout@v4
         with:
+          repository: BoilieLab/boilielab_mobile
+          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+          path: source
 
-      - name: Debug - List workspace
+      - name: Debug - List source
         run: |
           pwd
-          ls -la
-          ls -la android/
-          cat pubspec.yaml | head -5
+          ls -la source/
+          cat source/pubspec.yaml | head -5
 
       - name: Build with Docker
         run: |
           docker run --rm \
-            -v "${{ github.workspace }}:/workspace" \
+            -v "${{ github.workspace }}/source:/workspace" \
             -w "/workspace" \
             ghcr.io/cirruslabs/flutter:3.19.0 \
             bash -c "
@@ -49,13 +51,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: source/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: web-build
-          path: build/web
+          path: source/build/web
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -64,7 +66,7 @@ jobs:
           tag_name: v${{ github.event.inputs.version }}
           name: Release v${{ github.event.inputs.version }}
           files: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/web.zip
+            source/build/app/outputs/flutter-apk/app-release.apk
+            source/build/web.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
