@@ -23,6 +23,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Debug - List workspace
+        run: |
+          pwd
+          ls -la
+          ls -la android/
+          cat pubspec.yaml | head -5
+
       - name: Build with Docker
         run: |
           docker run --rm \
