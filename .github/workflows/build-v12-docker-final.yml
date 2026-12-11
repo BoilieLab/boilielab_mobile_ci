@@ -1,4 +1,4 @@
-﻿name: Build BoilieLab Mobile v11-DOCKER-FIXED
+﻿name: Build BoilieLab Mobile v12-DOCKER-FINAL
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout SOURCE repository (BoilieLab/boilielab_mobile) - FORCE REFRESH
+      - name: Checkout SOURCE repository (BoilieLab/boilielab_mobile)
         uses: actions/checkout@v4
         with:
           repository: BoilieLab/boilielab_mobile
