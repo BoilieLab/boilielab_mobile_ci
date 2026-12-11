@@ -18,24 +18,27 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout SOURCE repository (BoilieLab/boilielab_mobile)
+      - name: Checkout SOURCE repository (BoilieLab/boilielab_mobile) - FORCE REFRESH
         uses: actions/checkout@v4
         with:
           repository: BoilieLab/boilielab_mobile
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-          path: source
+          ref: master
+          clean: true
 
-      - name: Debug - List source
+      - name: Debug - Verify V2 structure
         run: |
           pwd
-          ls -la source/
-          cat source/pubspec.yaml | head -5
+          ls -la
+          cat android/app/build.gradle.kts | grep flutterEmbedding
+          cat android/app/src/main/AndroidManifest.xml | grep flutterEmbedding
+          ls -la android/app/src/main/kotlin/com/example/boilielab_mobile/
 
       - name: Build with Docker
         run: |
           docker run --rm \
-            -v "${{ github.workspace }}/source:/workspace" \
+            -v "${{ github.workspace }}:/workspace" \
             -w "/workspace" \
             ghcr.io/cirruslabs/flutter:3.19.0 \
             bash -c "
@@ -51,13 +54,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: source/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
           name: web-build
-          path: source/build/web
+          path: build/web
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -66,7 +69,7 @@ jobs:
           tag_name: v${{ github.event.inputs.version }}
           name: Release v${{ github.event.inputs.version }}
           files: |
-            source/build/app/outputs/flutter-apk/app-release.apk
-            source/build/web.zip
+            build/app/outputs/flutter-apk/app-release.apk
+            build/web.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
