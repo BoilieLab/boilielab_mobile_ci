@@ -35,7 +35,7 @@ jobs:
           cat android/app/src/main/AndroidManifest.xml | grep flutterEmbedding
           ls -la android/app/src/main/kotlin/com/example/boilielab_mobile/
 
-      - name: Build with Docker (patch manifest after pub get)
+      - name: Build with Docker (patch manifest BEFORE pub get)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -44,17 +44,12 @@ jobs:
             bash -c "
               set -euo pipefail
               flutter config --no-analytics
+              
+              # PATCH manifest BEFORE flutter pub get
+              python3 .github/scripts/patch_manifest.py
+              
               flutter clean
               flutter pub get
-              
-              # DEBUG: check python3
-              which python3
-              python3 --version
-              ls -la .github/scripts/
-              
-              # Run patch with explicit error handling
-              python3 .github/scripts/patch_manifest.py || { echo 'PATCH FAILED'; exit 1; }
-              
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
