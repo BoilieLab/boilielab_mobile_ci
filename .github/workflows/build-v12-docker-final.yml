@@ -35,7 +35,7 @@ jobs:
           cat android/app/src/main/AndroidManifest.xml | grep flutterEmbedding
           ls -la android/app/src/main/kotlin/com/example/boilielab_mobile/
 
-      - name: Build with Docker (patch manifest after pub get with Python)
+      - name: Build with Docker (patch manifest after pub get)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -46,26 +46,7 @@ jobs:
               flutter config --no-analytics
               flutter clean
               flutter pub get
-              
-              # PATCH: Force flutterEmbedding=2 in AndroidManifest.xml AFTER pub get (Python)
-              python3 -c '
-import sys
-with open("android/app/src/main/AndroidManifest.xml", "r") as f:
-    content = f.read()
-if "flutterEmbedding" not in content:
-    content = content.replace("<application", "<application\n        <meta-data\n            android:name=\"flutterEmbedding\"\n            android:value=\"2\" />")
-    with open("android/app/src/main/AndroidManifest.xml", "w") as f:
-        f.write(content)
-    print("=== Manifest patched ===")
-else:
-    print("=== flutterEmbedding already present ===")
-with open("android/app/src/main/AndroidManifest.xml", "r") as f:
-    for i, line in enumerate(f):
-        if "flutterEmbedding" in line:
-            print(f.read(i+2))
-            break
-              '
-              
+              python3 .github/scripts/patch_manifest.py
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
