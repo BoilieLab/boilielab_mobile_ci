@@ -46,7 +46,15 @@ jobs:
               flutter config --no-analytics
               flutter clean
               flutter pub get
-              python3 .github/scripts/patch_manifest.py
+              
+              # DEBUG: check python3
+              which python3
+              python3 --version
+              ls -la .github/scripts/
+              
+              # Run patch with explicit error handling
+              python3 .github/scripts/patch_manifest.py || { echo 'PATCH FAILED'; exit 1; }
+              
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
