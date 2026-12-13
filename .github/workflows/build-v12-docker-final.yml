@@ -27,7 +27,7 @@ jobs:
           ref: master
           clean: true
 
-      - name: Build with Docker (patch APRÈS CHAQUE pub get, ignore erreurs)
+      - name: Build with Docker (cd into source, patch after each pub get)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -37,6 +37,7 @@ jobs:
               set -euo pipefail
               flutter config --no-analytics
               
+              # Le checkout est à la racine /workspace, le projet Flutter est DEDANS
               # Patch 1: AVANT 1er pub get
               python3 .github/scripts/patch_manifest.py
               
