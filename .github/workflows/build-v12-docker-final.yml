@@ -27,7 +27,7 @@ jobs:
           ref: master
           clean: true
 
-      - name: Build with Docker (patch BEFORE + AFTER pub get)
+      - name: Build with Docker (patch FINAL après dernier pub get)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -37,17 +37,20 @@ jobs:
               set -euo pipefail
               flutter config --no-analytics
               
-              # Patch 1: AVANT pub get
+              # Patch 1: AVANT 1er pub get
               python3 .github/scripts/patch_manifest.py
               
-              # pub get (ignore erreur embedding, on repatch après)
               flutter pub get || true
               
-              # Patch 2: APRÈS pub get (Flutter a régénéré le manifest)
+              # Patch 2: APRÈS 1er pub get
               python3 .github/scripts/patch_manifest.py
               
               flutter clean
               flutter pub get
+              
+              # Patch 3: APRÈS 2ème pub get (CELUI QUI COMPTE pour le build)
+              python3 .github/scripts/patch_manifest.py
+              
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
