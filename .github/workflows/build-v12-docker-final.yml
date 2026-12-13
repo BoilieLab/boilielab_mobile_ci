@@ -27,15 +27,7 @@ jobs:
           ref: master
           clean: true
 
-      - name: Debug - Verify V2 structure
-        run: |
-          pwd
-          ls -la
-          cat android/app/build.gradle.kts | grep flutterEmbedding
-          cat android/app/src/main/AndroidManifest.xml | grep flutterEmbedding
-          ls -la android/app/src/main/kotlin/com/example/boilielab_mobile/
-
-      - name: Build with Docker (pub get with no validate, then patch, then build)
+      - name: Build with Docker
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -45,13 +37,7 @@ jobs:
               set -euo pipefail
               flutter config --no-analytics
               flutter clean
-              
-              # flutter pub get SANS validation embedding
-              flutter pub get --no-validate-android-embedding
-              
-              # Patch manifest APRÈS pub get
-              python3 .github/scripts/patch_manifest.py
-              
+              flutter pub get
               flutter build apk --release --no-tree-shake-icons
               flutter build web --release --no-tree-shake-icons
             "
