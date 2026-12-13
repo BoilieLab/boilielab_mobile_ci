@@ -27,7 +27,7 @@ jobs:
           ref: master
           clean: true
 
-      - name: Build with Docker (patch FINAL après dernier pub get)
+      - name: Build with Docker (patch APRÈS CHAQUE pub get, ignore erreurs)
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
@@ -46,7 +46,7 @@ jobs:
               python3 .github/scripts/patch_manifest.py
               
               flutter clean
-              flutter pub get
+              flutter pub get || true
               
               # Patch 3: APRÈS 2ème pub get (CELUI QUI COMPTE pour le build)
               python3 .github/scripts/patch_manifest.py
